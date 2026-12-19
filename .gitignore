@@ -1,0 +1,25 @@
+# dependencies and build output
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# generated Prisma client (npm install regenerates it)
+src/generated
+
+# environment
+.env
+.env.*
+!.env.example
+
+# editors and OS
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+
+# logs
+*.log
+
+# local notes for Claude Code
+CLAUDE.md

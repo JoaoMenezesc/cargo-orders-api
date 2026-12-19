@@ -1,0 +1,53 @@
+// After changing this file, create a migration with:
+//   npm run db:migrate -- --name <what-changed>
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // Explicit so the output is the same with or without tsconfig.json around
+  // (the Docker build generates the client before copying it).
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  CREATED
+  SCHEDULED
+  IN_TRANSIT
+  DELIVERED
+  CANCELED
+}
+
+// A freight order: one load going from an origin to a destination.
+model Order {
+  id           String              @id @default(uuid()) @db.Uuid
+  customerName String
+  origin       String
+  destination  String
+  weightKg     Int
+  status       OrderStatus         @default(CREATED)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  history      OrderStatusChange[]
+
+  // Listing filters by status and pages by (createdAt, id).
+  @@index([status, createdAt, id])
+  @@index([createdAt, id])
+}
+
+// Tracking history: one row per status change, never updated or deleted.
+model OrderStatusChange {
+  id         String       @id @default(uuid()) @db.Uuid
+  orderId    String       @db.Uuid
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
