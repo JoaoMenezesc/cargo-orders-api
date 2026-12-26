@@ -1,5 +1,6 @@
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { OrdersRepository } from '../src/orders/orders.repository';
 import { createTestApp, TestApp } from './support/create-app';
 
 const steelCoils = {
@@ -129,6 +130,22 @@ describe('Orders API (e2e)', () => {
     it('lets only one of 10 simultaneous requests change the status', async () => {
       const id = await createOrder();
 
+      // Hold every read until all 10 are done. Without this the first request
+      // finishes before the others start and nothing races.
+      const repository = ctx.app.get(OrdersRepository);
+      const findById = repository.findById.bind(repository);
+      let reads = 0;
+      let release = (): void => undefined;
+      const allRead = new Promise<void>((resolve) => (release = resolve));
+      const spy = jest
+        .spyOn(repository, 'findById')
+        .mockImplementation(async (orderId) => {
+          const order = await findById(orderId);
+          if (++reads === 10) release();
+          await allRead;
+          return order;
+        });
+
       const responses = await Promise.all(
         Array.from({ length: 10 }, (_, i) =>
           request(http)
@@ -136,6 +153,8 @@ describe('Orders API (e2e)', () => {
             .send({ status: 'SCHEDULED', note: `operator ${i}` }),
         ),
       );
+
+      spy.mockRestore();
 
       const statuses = responses.map((r) => r.status).sort((a, b) => a - b);
       expect(statuses).toEqual([200, ...Array<number>(9).fill(409)]);
