@@ -14,6 +14,7 @@ I built a cargo tracking portal at work, and that code is private. This reposito
 | Framework | NestJS 12 |
 | Database | PostgreSQL 17 with Prisma 7 (driver adapter `@prisma/adapter-pg`) |
 | Validation | Zod 4, plugged into Nest's `StandardSchemaValidationPipe` |
+| Docs | OpenAPI and Swagger UI with `@nestjs/swagger`, built from the Zod schemas |
 | Tests | Jest (unit), Jest + Supertest against a real PostgreSQL (e2e) |
 | Packaging | Multi-stage Dockerfile, Docker Compose |
 | CI | GitHub Actions: format, lint, types, unit tests with coverage, e2e, image build |
@@ -26,6 +27,8 @@ I built a cargo tracking portal at work, and that code is private. This reposito
 docker compose up -d --build --wait
 curl localhost:3000/health
 ```
+
+Swagger UI is at http://localhost:3000/docs.
 
 Compose starts PostgreSQL, runs the migrations in a one-off `migrate` container and only then starts the API. `--wait` returns when the API healthcheck passes. If port 3000 or 5433 is taken on your machine, set `API_PORT` or `DB_PORT` in `.env`.
 
@@ -51,7 +54,7 @@ The e2e suite boots the real Nest app and talks to it over HTTP. It uses its own
 
 ## API
 
-All routes except `/health` live under `/v1`.
+Business routes live under `/v1`. Swagger UI is at `/docs` and the OpenAPI document at `/docs/openapi.json`.
 
 | Method | Route | What it does |
 | --- | --- | --- |
@@ -115,6 +118,10 @@ If two people press "scheduled" at the same moment, both requests read `CREATED`
 
 The service throws `OrderNotFoundError` or `InvalidStatusTransitionError`. `ProblemDetailsFilter` is the only place that maps them to status codes.
 
+### Docs come from the validation schemas
+
+`@nestjs/swagger` reads the same Zod schemas the controllers validate with, so a new rule on a request field shows up in `/docs` without a second DTO class. Responses are not validated at runtime. Their schemas in `src/orders/order.responses.ts` exist only for the docs, and an e2e test parses real answers with them to catch drift.
+
 ### The repository is an abstract class
 
 `OrdersService` depends on `OrdersRepository`, which Nest also uses as the injection token. Production binds it to the Prisma version; the unit tests use an in-memory version and run in about a second with no database. The e2e tests cover the Prisma version.
@@ -133,7 +140,7 @@ The build stage installs everything, generates the Prisma client and compiles. T
 src/
   orders/        controller, service, state machine, schemas, Prisma repository
   orders/testing in-memory repository for unit tests (not in the build)
-  common/        RFC 9457 error filter
+  common/        RFC 9457 error filter and its docs decorator
   config/        environment validated with Zod at startup
   health/        /health
   prisma/        PrismaService (one connection pool for the app)
@@ -143,7 +150,7 @@ prisma/          schema and migrations
 
 ## Next steps
 
-- [ ] OpenAPI docs at `/docs`
+- [x] OpenAPI docs at `/docs`
 - [ ] Sign-in with JWT and roles (admin, operator, customer)
 - [ ] Notify the customer on each status change through a BullMQ queue on Redis
 - [ ] Live tracking with Server-Sent Events

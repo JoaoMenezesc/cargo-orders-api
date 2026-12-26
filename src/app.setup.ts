@@ -4,6 +4,7 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
+import { setupDocs } from './docs.setup';
 
 /**
  * Everything main.ts applies to the app. The e2e tests call it too, so they
@@ -15,5 +16,6 @@ export function configureApp(app: INestApplication): void {
   });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new ProblemDetailsFilter());
+  setupDocs(app);
   app.enableShutdownHooks();
 }
