@@ -148,15 +148,12 @@ test/            e2e tests and their setup
 prisma/          schema and migrations
 ```
 
-## Next steps
+## Out of scope
 
-- [x] OpenAPI docs at `/docs`
-- [ ] Sign-in with JWT and roles (admin, operator, customer)
-- [ ] Notify the customer on each status change through a BullMQ queue on Redis
-- [ ] Live tracking with Server-Sent Events
-- [ ] Deploy to AWS from GitHub Actions
-- [ ] Structured logs with pino and a request id
-- [ ] Rate limiting and security headers
+The project is finished. It covers the order lifecycle and stops there:
+
+- There is no sign-in, so anyone who reaches the API can use it. Compose publishes the ports on `127.0.0.1` only. To put it online, add authentication and rate limiting first.
+- It is not deployed anywhere. CI builds the runtime image but does not push it.
 
 ## License
 
